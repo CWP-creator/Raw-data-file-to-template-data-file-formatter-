@@ -527,6 +527,8 @@
                     <div class="editor-controls">
                         <button class="control-btn" onclick="addColumn()">➕ Add Column</button>
                         <button class="control-btn" onclick="addRow()">➕ Add Row</button>
+                        <button class="control-btn" id="undoBtn" onclick="undoChange()" disabled>↶ Undo</button>
+                        <button class="control-btn" id="redoBtn" onclick="redoChange()" disabled>↷ Redo</button>
                         <button class="control-btn" onclick="resetData()">🔄 Reset to Original</button>
                         <button class="control-btn" onclick="previewData()">👁️ Preview Data</button>
                         <button class="control-btn" onclick="showManualMapping()">🔧 Manual Mapping</button>
@@ -559,6 +561,7 @@
         let rawData = null;
         let templateColumns = null;
         let rawColumns = null;
+        let currentSessionId = null;
 
         function handleFileSelect(input, type) {
             const file = input.files[0];
@@ -631,6 +634,9 @@
                 const result = await response.json();
 
                 if (result.success) {
+                    // Store session ID for undo/redo functionality
+                    currentSessionId = result.session_id;
+                    
                     // Display the mapping
                     const mappingDisplay = document.getElementById('mappingDisplay');
                     mappingDisplay.innerHTML = `
@@ -664,6 +670,7 @@
                         document.getElementById('manualMapping').style.display = 'none';
                         document.getElementById('dataEditor').style.display = 'block';
                         displayDataTable(result.formatted_data);
+                        initializeUndoRedo(); // Initialize undo/redo buttons
                         showSuccess('Files processed successfully! You can now edit your data before downloading.');
                     }
                 } else {
@@ -798,9 +805,32 @@
             });
         }
 
-        function updateCell(rowIndex, colIndex, newValue) {
+        async function updateCell(rowIndex, colIndex, newValue) {
             const columnName = Object.keys(currentData[0])[colIndex];
             currentData[rowIndex][columnName] = newValue;
+            
+            // Send update to server for undo/redo functionality
+            if (currentSessionId) {
+                try {
+                    const response = await fetch('/update_cell', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            session_id: currentSessionId,
+                            row: rowIndex,
+                            col: columnName,
+                            value: newValue
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        // Update undo/redo button states
+                        updateUndoRedoButtons();
+                    }
+                } catch (error) {
+                    console.error('Error updating cell:', error);
+                }
+            }
         }
 
         function resetData() {
@@ -964,12 +994,110 @@
             document.getElementById('manualMapping').style.display = 'none';
             document.getElementById('dataEditor').style.display = 'block';
             displayDataTable(newData);
+            initializeUndoRedo(); // Initialize undo/redo buttons
             showSuccess('Manual mapping applied successfully! You can now edit your data.');
         }
 
         function resetManualMapping() {
             manualMapping = {};
             showManualMappingInterface();
+        }
+
+        // Undo/Redo functionality
+        async function undoChange() {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await fetch('/undo', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({session_id: currentSessionId})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentData = result.data;
+                    displayDataTable(currentData);
+                    updateUndoRedoButtons(result.can_undo, result.can_redo);
+                    showSuccess('Change undone successfully!');
+                } else {
+                    showError(result.error || 'Failed to undo change');
+                }
+            } catch (error) {
+                showError('Error undoing change: ' + error.message);
+            }
+        }
+
+        async function redoChange() {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await fetch('/redo', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({session_id: currentSessionId})
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentData = result.data;
+                    displayDataTable(currentData);
+                    updateUndoRedoButtons(result.can_undo, result.can_redo);
+                    showSuccess('Change redone successfully!');
+                } else {
+                    showError(result.error || 'Failed to redo change');
+                }
+            } catch (error) {
+                showError('Error redoing change: ' + error.message);
+            }
+        }
+
+        async function updateUndoRedoButtons(canUndo = null, canRedo = null) {
+            if (!currentSessionId) return;
+            
+            // If not provided, fetch from server
+            if (canUndo === null || canRedo === null) {
+                try {
+                    const response = await fetch('/get_history_status', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({session_id: currentSessionId})
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        canUndo = result.can_undo;
+                        canRedo = result.can_redo;
+                    }
+                } catch (error) {
+                    console.error('Error getting history status:', error);
+                    return;
+                }
+            }
+            
+            // Update button states
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            
+            if (undoBtn) {
+                undoBtn.disabled = !canUndo;
+                undoBtn.style.opacity = canUndo ? '1' : '0.5';
+            }
+            
+            if (redoBtn) {
+                redoBtn.disabled = !canRedo;
+                redoBtn.style.opacity = canRedo ? '1' : '0.5';
+            }
+        }
+
+        // Initialize undo/redo buttons when data is loaded
+        function initializeUndoRedo() {
+            if (currentSessionId) {
+                updateUndoRedoButtons();
+            }
         }
     </script>
 </body>

@@ -4,10 +4,14 @@ import google.generativeai as genai
 import os
 import tempfile
 import json
+import uuid
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
+# In-memory storage for sessions and undo/redo history
+SESSION_STORE = {}
 
 # Configure Gemini API key
 # Replace with your actual Gemini API key
@@ -20,6 +24,7 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 @app.route('/')
+
 def index():
     return render_template('index.html')
 
@@ -119,15 +124,148 @@ def upload_files():
         def clean_dataframe_for_json(df):
             return df.fillna('').to_dict('records')
         
+        # Create session for undo/redo functionality
+        session_id = str(uuid.uuid4())
+        formatted_data = clean_dataframe_for_json(formatted)
+        
+        # Initialize session with history
+        SESSION_STORE[session_id] = {
+            'formatted_data': formatted_data,
+            'raw_data': clean_dataframe_for_json(raw_df),
+            'template_columns': template_cols,
+            'raw_columns': raw_cols,
+            'mapped_columns': column_mapping,
+            'history': [formatted_data],  # Start with initial state
+            'history_index': 0,
+            'temp_file': temp_file.name
+        }
+        
         return jsonify({
             'success': True,
+            'session_id': session_id,
             'mapping': mapping_text,
             'download_url': f'/download/{os.path.basename(temp_file.name)}',
             'template_columns': template_cols,
             'raw_columns': raw_cols,
             'mapped_columns': column_mapping,
-            'formatted_data': clean_dataframe_for_json(formatted),
+            'formatted_data': formatted_data,
             'raw_data': clean_dataframe_for_json(raw_df)
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/update_cell', methods=['POST'])
+def update_cell():
+    """Update a cell value and save to history for undo/redo"""
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id')
+        row = int(data.get('row'))
+        col = data.get('col')
+        value = data.get('value')
+        
+        if not session_id or session_id not in SESSION_STORE:
+            return jsonify({'error': 'Invalid session'}), 400
+        
+        session = SESSION_STORE[session_id]
+        
+        # Update the cell
+        if row < len(session['formatted_data']) and col in session['formatted_data'][row]:
+            session['formatted_data'][row][col] = value
+            
+            # Save to history (only if different from current state)
+            current_state = session['formatted_data'].copy()
+            if current_state != session['history'][session['history_index']]:
+                # Remove any future history if we're not at the end
+                session['history'] = session['history'][:session['history_index'] + 1]
+                session['history'].append([row.copy() for row in current_state])
+                session['history_index'] += 1
+                
+                # Limit history to 50 states to prevent memory issues
+                if len(session['history']) > 50:
+                    session['history'] = session['history'][-50:]
+                    session['history_index'] = len(session['history']) - 1
+            
+            return jsonify({'success': True})
+        else:
+            return jsonify({'error': 'Invalid row or column'}), 400
+            
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/undo', methods=['POST'])
+def undo():
+    """Undo the last change"""
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id')
+        
+        if not session_id or session_id not in SESSION_STORE:
+            return jsonify({'error': 'Invalid session'}), 400
+        
+        session = SESSION_STORE[session_id]
+        
+        if session['history_index'] > 0:
+            session['history_index'] -= 1
+            session['formatted_data'] = [row.copy() for row in session['history'][session['history_index']]]
+            return jsonify({
+                'success': True,
+                'data': session['formatted_data'],
+                'can_undo': session['history_index'] > 0,
+                'can_redo': session['history_index'] < len(session['history']) - 1
+            })
+        else:
+            return jsonify({'error': 'Nothing to undo'}), 400
+            
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/redo', methods=['POST'])
+def redo():
+    """Redo the last undone change"""
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id')
+        
+        if not session_id or session_id not in SESSION_STORE:
+            return jsonify({'error': 'Invalid session'}), 400
+        
+        session = SESSION_STORE[session_id]
+        
+        if session['history_index'] < len(session['history']) - 1:
+            session['history_index'] += 1
+            session['formatted_data'] = [row.copy() for row in session['history'][session['history_index']]]
+            return jsonify({
+                'success': True,
+                'data': session['formatted_data'],
+                'can_undo': session['history_index'] > 0,
+                'can_redo': session['history_index'] < len(session['history']) - 1
+            })
+        else:
+            return jsonify({'error': 'Nothing to redo'}), 400
+            
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/get_history_status', methods=['POST'])
+def get_history_status():
+    """Get the current undo/redo status"""
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id')
+        
+        if not session_id or session_id not in SESSION_STORE:
+            return jsonify({'error': 'Invalid session'}), 400
+        
+        session = SESSION_STORE[session_id]
+        
+        return jsonify({
+            'success': True,
+            'can_undo': session['history_index'] > 0,
+            'can_redo': session['history_index'] < len(session['history']) - 1,
+            'history_length': len(session['history']),
+            'current_index': session['history_index']
         })
         
     except Exception as e:
