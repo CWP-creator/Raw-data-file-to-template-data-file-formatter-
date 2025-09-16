@@ -15,7 +15,7 @@ SESSION_STORE = {}
 
 # Configure Gemini API key
 # Replace with your actual Gemini API key
-GEMINI_API_KEY = "AIzaSyATr9cODGCr9HT8ufeRoBkx-oLvVOWD36s"  # Replace this with your actual Gemini API key
+GEMINI_API_KEY = "#"  # Replace this with your actual Gemini API key
 genai.configure(api_key=GEMINI_API_KEY)
 
 ALLOWED_EXTENSIONS = {'csv', 'xlsx', 'xls'}
