@@ -15,9 +15,9 @@ SESSION_STORE = {}
 
 # Configure Gemini API key from environment variable
 # Get your API key from: https://makersuite.google.com/app/apikey
-GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', 'your-gemini-api-key-here')
-if GEMINI_API_KEY == 'your-gemini-api-key-here':
-    raise ValueError("Please set your GEMINI_API_KEY environment variable or update the placeholder")
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '#')
+if GEMINI_API_KEY == '#':
+    raise ValueError("Please set your GEMINI_API_KEY environment variable")
 genai.configure(api_key=GEMINI_API_KEY)
 
 ALLOWED_EXTENSIONS = {'csv', 'xlsx', 'xls'}
