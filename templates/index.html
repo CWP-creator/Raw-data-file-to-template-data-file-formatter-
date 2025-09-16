@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Column Mapper - AI Powered</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .file-upload {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .file-upload:hover {
+            border-color: #4facfe;
+            background-color: #f8f9ff;
+        }
+
+        .file-upload.dragover {
+            border-color: #4facfe;
+            background-color: #e8f4ff;
+        }
+
+        .file-upload h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .file-upload p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1.2em;
+            width: 100%;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .process-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .mapping-display {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #4facfe;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 15px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #c62828;
+        }
+
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 4px solid #2e7d32;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* Manual Mapping Styles */
+        .manual-mapping {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 15px;
+            border: 2px solid #ffeaa7;
+        }
+
+        .mapping-interface {
+            margin-top: 20px;
+        }
+
+        .columns-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .template-columns, .raw-columns {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .template-columns h4, .raw-columns h4 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .column-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e9ecef;
+        }
+
+        .column-item input[type="text"] {
+            flex: 1;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+
+        .column-item select {
+            flex: 1;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+
+        .column-item .column-name {
+            font-weight: bold;
+            color: #495057;
+            min-width: 120px;
+        }
+
+        .mapping-actions {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        /* Data Editor Styles */
+        .data-editor {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            border: 2px solid #e8f4ff;
+        }
+
+        .editor-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow: auto;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            min-width: 100px;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table th input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-weight: bold;
+            width: 100%;
+            padding: 4px;
+        }
+
+        .data-table th input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .data-table td input {
+            border: none;
+            width: 100%;
+            padding: 4px;
+            background: transparent;
+        }
+
+        .data-table td input:focus {
+            background: #f0f8ff;
+            outline: 2px solid #4facfe;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9ff;
+        }
+
+        .column-header {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .column-actions {
+            display: flex;
+            gap: 2px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .editor-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .preview-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .preview-content {
+            background: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        @media (max-width: 768px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+
+            .editor-controls {
+                flex-direction: column;
+            }
+
+            .editor-actions {
+                flex-direction: column;
+            }
+
+            .table-container {
+                font-size: 0.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Data Column Mapper</h1>
+            <p>Upload your raw data and template files (CSV, XLS, XLSX) to automatically map columns using Google Gemini AI</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-section">
+                <div class="file-upload" onclick="document.getElementById('rawFile').click()">
+                    <h3>📄 Raw Data File</h3>
+                    <p>Upload your source data file (CSV, XLS, XLSX)</p>
+                    <button class="upload-btn">Choose File</button>
+                    <input type="file" id="rawFile" class="file-input" accept=".csv,.xls,.xlsx" onchange="handleFileSelect(this, 'raw')">
+                    <div id="rawFileInfo" class="file-info" style="display: none;"></div>
+                </div>
+                
+                <div class="file-upload" onclick="document.getElementById('templateFile').click()">
+                    <h3>📋 Template Data File</h3>
+                    <p>Upload your target template file (CSV, XLS, XLSX)</p>
+                    <button class="upload-btn">Choose File</button>
+                    <input type="file" id="templateFile" class="file-input" accept=".csv,.xls,.xlsx" onchange="handleFileSelect(this, 'template')">
+                    <div id="templateFileInfo" class="file-info" style="display: none;"></div>
+                </div>
+            </div>
+            
+            <button class="process-btn" id="processBtn" onclick="processFiles()" disabled>
+                🚀 Process with AI
+            </button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Google Gemini AI is analyzing your data files and mapping columns...</p>
+            </div>
+            
+            <div class="results" id="results">
+                <h3>✅ Processing Complete!</h3>
+                <div id="mappingDisplay" class="mapping-display"></div>
+                
+                <!-- Manual Mapping Section -->
+                <div class="manual-mapping" id="manualMapping" style="display: none;">
+                    <h3>🔧 Manual Column Mapping</h3>
+                    <p>The AI mapping resulted in empty data. Please manually map your columns:</p>
+                    <div class="mapping-interface">
+                        <div class="columns-container">
+                            <div class="template-columns">
+                                <h4>Template Columns:</h4>
+                                <div id="templateColumnsList"></div>
+                            </div>
+                            <div class="raw-columns">
+                                <h4>Raw Columns:</h4>
+                                <div id="rawColumnsList"></div>
+                            </div>
+                        </div>
+                        <div class="mapping-actions">
+                            <button class="control-btn" onclick="applyManualMapping()">✅ Apply Mapping</button>
+                            <button class="control-btn" onclick="resetManualMapping()">🔄 Reset</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Data Editor Section -->
+                <div class="data-editor" id="dataEditor">
+                    <h3>📝 Edit Your Data</h3>
+                    <div class="editor-controls">
+                        <button class="control-btn" onclick="addColumn()">➕ Add Column</button>
+                        <button class="control-btn" onclick="addRow()">➕ Add Row</button>
+                        <button class="control-btn" onclick="resetData()">🔄 Reset to Original</button>
+                        <button class="control-btn" onclick="previewData()">👁️ Preview Data</button>
+                        <button class="control-btn" onclick="showManualMapping()">🔧 Manual Mapping</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="dataTable" class="data-table">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="editor-actions">
+                        <button class="download-btn" onclick="downloadEditedData()">📥 Download Edited Data</button>
+                        <button class="download-btn" onclick="downloadOriginalData()">📥 Download Original Data</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="errorMessage" class="error" style="display: none;"></div>
+            <div id="successMessage" class="success" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        let rawFile = null;
+        let templateFile = null;
+        let currentData = null;
+        let originalData = null;
+        let rawData = null;
+        let templateColumns = null;
+        let rawColumns = null;
+
+        function handleFileSelect(input, type) {
+            const file = input.files[0];
+            if (file) {
+                if (type === 'raw') {
+                    rawFile = file;
+                    document.getElementById('rawFileInfo').style.display = 'block';
+                    document.getElementById('rawFileInfo').innerHTML = 
+                        `<strong>Selected:</strong> ${file.name}<br><strong>Size:</strong> ${(file.size / 1024).toFixed(1)} KB`;
+                } else {
+                    templateFile = file;
+                    document.getElementById('templateFileInfo').style.display = 'block';
+                    document.getElementById('templateFileInfo').innerHTML = 
+                        `<strong>Selected:</strong> ${file.name}<br><strong>Size:</strong> ${(file.size / 1024).toFixed(1)} KB`;
+                }
+                
+                updateProcessButton();
+            }
+        }
+
+        function updateProcessButton() {
+            const processBtn = document.getElementById('processBtn');
+            if (rawFile && templateFile) {
+                processBtn.disabled = false;
+            } else {
+                processBtn.disabled = true;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'none';
+        }
+
+        async function processFiles() {
+            if (!rawFile || !templateFile) {
+                showError('Please select both raw and template CSV files');
+                return;
+            }
+
+            hideMessages();
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('processBtn').disabled = true;
+
+            const formData = new FormData();
+            formData.append('raw_file', rawFile);
+            formData.append('template_file', templateFile);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Display the mapping
+                    const mappingDisplay = document.getElementById('mappingDisplay');
+                    mappingDisplay.innerHTML = `
+                        <h4>🔗 Column Mapping Generated by AI:</h4>
+                        <pre style="background: #f5f5f5; padding: 15px; border-radius: 5px; overflow-x: auto;">${result.mapping}</pre>
+                        <p><strong>Template Columns:</strong> ${result.template_columns.join(', ')}</p>
+                        <p><strong>Raw Columns:</strong> ${result.raw_columns.join(', ')}</p>
+                    `;
+
+                    // Store download URL for later use
+                    window.originalDownloadUrl = result.download_url;
+
+                    document.getElementById('results').style.display = 'block';
+                    
+                    // Store the data for editing
+                    currentData = result.formatted_data;
+                    originalData = JSON.parse(JSON.stringify(result.formatted_data));
+                    rawData = result.raw_data;
+                    templateColumns = result.template_columns;
+                    rawColumns = result.raw_columns;
+                    
+                    // Check if data is empty or has no meaningful content
+                    if (isDataEmpty(result.formatted_data)) {
+                        // Show manual mapping interface
+                        document.getElementById('manualMapping').style.display = 'block';
+                        document.getElementById('dataEditor').style.display = 'none';
+                        showManualMappingInterface();
+                        showError('AI mapping resulted in empty data. Please manually map your columns.');
+                    } else {
+                        // Show data editor
+                        document.getElementById('manualMapping').style.display = 'none';
+                        document.getElementById('dataEditor').style.display = 'block';
+                        displayDataTable(result.formatted_data);
+                        showSuccess('Files processed successfully! You can now edit your data before downloading.');
+                    }
+                } else {
+                    showError(result.error || 'An error occurred while processing the files');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+
+        // Drag and drop functionality
+        document.querySelectorAll('.file-upload').forEach(upload => {
+            upload.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                upload.classList.add('dragover');
+            });
+
+            upload.addEventListener('dragleave', () => {
+                upload.classList.remove('dragover');
+            });
+
+            upload.addEventListener('drop', (e) => {
+                e.preventDefault();
+                upload.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.type === 'text/csv' || file.name.endsWith('.csv') || file.name.endsWith('.xls') || file.name.endsWith('.xlsx')) {
+                        const input = upload.querySelector('input[type="file"]');
+                        input.files = files;
+                        handleFileSelect(input, upload.id.includes('raw') ? 'raw' : 'template');
+                    } else {
+                        showError('Please upload only CSV, XLS, or XLSX files');
+                    }
+                }
+            });
+        });
+
+        // Data Editor Functions
+        function displayDataTable(data) {
+            const tableHead = document.getElementById('tableHead');
+            const tableBody = document.getElementById('tableBody');
+            
+            // Clear existing content
+            tableHead.innerHTML = '';
+            tableBody.innerHTML = '';
+            
+            if (!data || data.length === 0) return;
+            
+            // Create header row
+            const headerRow = document.createElement('tr');
+            Object.keys(data[0]).forEach((column, index) => {
+                const th = document.createElement('th');
+                th.innerHTML = `
+                    <div class="column-header">
+                        <input type="text" value="${column}" onchange="renameColumn(${index}, this.value)" placeholder="Column name">
+                        <div class="column-actions">
+                            <button class="action-btn" onclick="deleteColumn(${index})" title="Delete Column">🗑️</button>
+                        </div>
+                    </div>
+                `;
+                headerRow.appendChild(th);
+            });
+            tableHead.appendChild(headerRow);
+            
+            // Create data rows
+            data.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+                Object.values(row).forEach((value, colIndex) => {
+                    const td = document.createElement('td');
+                    td.innerHTML = `<input type="text" value="${value || ''}" onchange="updateCell(${rowIndex}, ${colIndex}, this.value)">`;
+                    tr.appendChild(td);
+                });
+                
+                // Add row actions
+                const actionTd = document.createElement('td');
+                actionTd.innerHTML = `<button class="action-btn" onclick="deleteRow(${rowIndex})" title="Delete Row">🗑️</button>`;
+                tr.appendChild(actionTd);
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function addColumn() {
+            const columnName = prompt('Enter column name:');
+            if (!columnName) return;
+            
+            // Add column to all rows
+            currentData.forEach(row => {
+                row[columnName] = '';
+            });
+            
+            displayDataTable(currentData);
+        }
+
+        function addRow() {
+            const newRow = {};
+            Object.keys(currentData[0] || {}).forEach(key => {
+                newRow[key] = '';
+            });
+            currentData.push(newRow);
+            displayDataTable(currentData);
+        }
+
+        function deleteColumn(columnIndex) {
+            if (confirm('Are you sure you want to delete this column?')) {
+                const columnName = Object.keys(currentData[0])[columnIndex];
+                currentData.forEach(row => {
+                    delete row[columnName];
+                });
+                displayDataTable(currentData);
+            }
+        }
+
+        function deleteRow(rowIndex) {
+            if (confirm('Are you sure you want to delete this row?')) {
+                currentData.splice(rowIndex, 1);
+                displayDataTable(currentData);
+            }
+        }
+
+        function renameColumn(columnIndex, newName) {
+            const oldName = Object.keys(currentData[0])[columnIndex];
+            if (oldName === newName) return;
+            
+            currentData.forEach(row => {
+                row[newName] = row[oldName];
+                delete row[oldName];
+            });
+        }
+
+        function updateCell(rowIndex, colIndex, newValue) {
+            const columnName = Object.keys(currentData[0])[colIndex];
+            currentData[rowIndex][columnName] = newValue;
+        }
+
+        function resetData() {
+            if (confirm('Are you sure you want to reset to original data? All changes will be lost.')) {
+                currentData = JSON.parse(JSON.stringify(originalData));
+                displayDataTable(currentData);
+            }
+        }
+
+        function previewData() {
+            const modal = document.createElement('div');
+            modal.className = 'preview-modal';
+            modal.innerHTML = `
+                <div class="preview-content">
+                    <span class="close" onclick="this.parentElement.parentElement.remove()">&times;</span>
+                    <h3>Data Preview</h3>
+                    <div style="max-height: 400px; overflow: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #f0f0f0;">
+                                    ${Object.keys(currentData[0] || {}).map(col => `<th style="border: 1px solid #ddd; padding: 8px;">${col}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${currentData.slice(0, 10).map(row => 
+                                    `<tr>${Object.values(row).map(val => `<td style="border: 1px solid #ddd; padding: 8px;">${val || ''}</td>`).join('')}</tr>`
+                                ).join('')}
+                            </tbody>
+                        </table>
+                        ${currentData.length > 10 ? `<p style="text-align: center; margin-top: 10px; color: #666;">Showing first 10 rows of ${currentData.length} total rows</p>` : ''}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.style.display = 'block';
+        }
+
+        function downloadEditedData() {
+            if (!currentData || currentData.length === 0) {
+                alert('No data to download');
+                return;
+            }
+            
+            // Convert to CSV
+            const headers = Object.keys(currentData[0]);
+            const csvContent = [
+                headers.join(','),
+                ...currentData.map(row => 
+                    headers.map(header => `"${(row[header] || '').toString().replace(/"/g, '""')}"`).join(',')
+                )
+            ].join('\n');
+            
+            // Download
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'edited_data.csv';
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        function downloadOriginalData() {
+            if (window.originalDownloadUrl) {
+                // Create a temporary link to download the original file
+                const a = document.createElement('a');
+                a.href = window.originalDownloadUrl;
+                a.download = 'formatted_output.csv';
+                a.click();
+            } else {
+                alert('Original data not available');
+            }
+        }
+
+        // Data validation functions
+        function isDataEmpty(data) {
+            if (!data || data.length === 0) return true;
+            
+            // Check if all values are empty or null
+            for (let row of data) {
+                for (let key in row) {
+                    if (row[key] && row[key].toString().trim() !== '') {
+                        return false; // Found at least one non-empty value
+                    }
+                }
+            }
+            return true; // All values are empty
+        }
+
+        // Manual mapping functions
+        function showManualMappingInterface() {
+            const templateList = document.getElementById('templateColumnsList');
+            const rawList = document.getElementById('rawColumnsList');
+            
+            // Clear existing content
+            templateList.innerHTML = '';
+            rawList.innerHTML = '';
+            
+            // Display template columns with dropdowns
+            templateColumns.forEach((col, index) => {
+                const div = document.createElement('div');
+                div.className = 'column-item';
+                div.innerHTML = `
+                    <span class="column-name">${col}</span>
+                    <select onchange="updateManualMapping('${col}', this.value)">
+                        <option value="">-- Select Raw Column --</option>
+                        ${rawColumns.map(rawCol => `<option value="${rawCol}">${rawCol}</option>`).join('')}
+                    </select>
+                `;
+                templateList.appendChild(div);
+            });
+            
+            // Display raw columns for reference
+            rawColumns.forEach(col => {
+                const div = document.createElement('div');
+                div.className = 'column-item';
+                div.innerHTML = `<span class="column-name">${col}</span>`;
+                rawList.appendChild(div);
+            });
+        }
+
+        function showManualMapping() {
+            document.getElementById('manualMapping').style.display = 'block';
+            document.getElementById('dataEditor').style.display = 'none';
+            showManualMappingInterface();
+        }
+
+        let manualMapping = {};
+
+        function updateManualMapping(templateCol, rawCol) {
+            if (rawCol) {
+                manualMapping[templateCol] = rawCol;
+            } else {
+                delete manualMapping[templateCol];
+            }
+        }
+
+        function applyManualMapping() {
+            if (Object.keys(manualMapping).length === 0) {
+                alert('Please map at least one column before applying.');
+                return;
+            }
+            
+            // Create new data based on manual mapping
+            const newData = [];
+            rawData.forEach(rawRow => {
+                const newRow = {};
+                templateColumns.forEach(templateCol => {
+                    const mappedRawCol = manualMapping[templateCol];
+                    if (mappedRawCol && rawRow[mappedRawCol] !== undefined) {
+                        newRow[templateCol] = rawRow[mappedRawCol];
+                    } else {
+                        newRow[templateCol] = '';
+                    }
+                });
+                newData.push(newRow);
+            });
+            
+            // Update current data and show editor
+            currentData = newData;
+            document.getElementById('manualMapping').style.display = 'none';
+            document.getElementById('dataEditor').style.display = 'block';
+            displayDataTable(newData);
+            showSuccess('Manual mapping applied successfully! You can now edit your data.');
+        }
+
+        function resetManualMapping() {
+            manualMapping = {};
+            showManualMappingInterface();
+        }
+    </script>
+</body>
+</html>
