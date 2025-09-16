@@ -13,9 +13,11 @@ app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
 # In-memory storage for sessions and undo/redo history
 SESSION_STORE = {}
 
-# Configure Gemini API key
-# Replace with your actual Gemini API key
-GEMINI_API_KEY = "AIzaSyATr9cODGCr9HT8ufeRoBkx-oLvVOWD36s"  # Replace this with your actual Gemini API key
+# Configure Gemini API key from environment variable
+# Get your API key from: https://makersuite.google.com/app/apikey
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', 'your-gemini-api-key-here')
+if GEMINI_API_KEY == 'your-gemini-api-key-here':
+    raise ValueError("Please set your GEMINI_API_KEY environment variable or update the placeholder")
 genai.configure(api_key=GEMINI_API_KEY)
 
 ALLOWED_EXTENSIONS = {'csv', 'xlsx', 'xls'}

@@ -1,34 +1,39 @@
-# AI CSV Column Mapper - Web Interface
+# Data File Formatter - Web Interface
 
-A beautiful web interface for the AI-powered CSV column mapping tool that automatically maps columns between raw data and template files using OpenAI's GPT.
+A beautiful web interface for the AI-powered data file formatting tool that automatically maps columns between raw data and template files using Google's Gemini AI.
 
 ## Features
 
 - 🎨 **Modern Web Interface**: Beautiful, responsive design with drag-and-drop file upload
-- 🤖 **AI-Powered Mapping**: Uses OpenAI GPT to intelligently map columns between CSV files
-- 📁 **File Upload**: Easy file selection with drag-and-drop support
-- 📊 **Real-time Processing**: Live feedback during AI processing
+- 🤖 **AI-Powered Mapping**: Uses Google Gemini AI to intelligently map columns between files
+- 📁 **Multi-Format Support**: Supports CSV, XLS, and XLSX files
+- 📊 **Interactive Editing**: Edit data directly in the web interface
+- ↩️ **Undo/Redo**: Full undo/redo functionality for all edits
 - 💾 **Download Results**: Direct download of formatted CSV files
-- 🔍 **Mapping Preview**: View the AI-generated column mapping before download
+- 🔍 **Mapping Preview**: View the AI-generated column mapping before processing
+- 🔒 **Secure**: API keys stored in environment variables
 
 ## How It Works
 
-1. **Upload Files**: Select your raw CSV file and template CSV file
-2. **AI Analysis**: The system uses OpenAI GPT to analyze column names and create intelligent mappings
-3. **Review Mapping**: See exactly how columns are mapped before processing
+1. **Upload Files**: Select your raw data file and template file (CSV/Excel)
+2. **AI Analysis**: The system uses Google Gemini AI to analyze column names and create intelligent mappings
+3. **Interactive Editing**: Edit data directly in the web interface with undo/redo support
 4. **Download**: Get your formatted CSV file with columns mapped according to the template
 
 ## Installation
 
 1. Install Python dependencies:
 ```bash
-pip install -r requirements.txt
+pip install flask pandas google-generativeai openpyxl
 ```
 
-2. Update the OpenAI API key in `app.py` (line 12):
-```python
-openai.api_key = "your-openai-api-key-here"
-```
+2. Set up environment variables:
+   - Copy `.env.example` to `.env`
+   - Get your Gemini API key from [Google AI Studio](https://makersuite.google.com/app/apikey)
+   - Add your API key to the `.env` file:
+   ```
+   GEMINI_API_KEY=your_actual_api_key_here
+   ```
 
 3. Run the Flask application:
 ```bash
@@ -39,11 +44,10 @@ python app.py
 
 ## Usage
 
-1. **Upload Raw CSV**: Your source data file
-2. **Upload Template CSV**: Your target format file
-3. **Click "Process with AI"**: The system will analyze and map columns
-4. **Review the mapping**: See how columns are mapped
-5. **Download**: Get your formatted CSV file
+1. **Upload Files**: Select your raw data file and template file (CSV/Excel)
+2. **AI Processing**: The system analyzes and maps columns automatically
+3. **Interactive Editing**: Edit data directly with undo/redo support
+4. **Download Results**: Get your formatted CSV file
 
 ## File Structure
 
@@ -51,28 +55,33 @@ python app.py
 ├── app.py                 # Flask backend application
 ├── templates/
 │   └── index.html        # Frontend web interface
-├── requirements.txt      # Python dependencies
-├── formatusgpt.py       # Original Python script
+├── .env.example          # Environment variables template
+├── .gitignore           # Git ignore rules for security
 └── README.md            # This file
 ```
 
 ## API Endpoints
 
 - `GET /` - Main web interface
-- `POST /upload` - Process CSV files and generate mapping
+- `POST /upload` - Process files and generate mapping
+- `POST /update_cell` - Update individual cell values
+- `POST /undo` - Undo last change
+- `POST /redo` - Redo last undone change
+- `POST /get_history_status` - Get undo/redo status
 - `GET /download/<filename>` - Download formatted CSV file
 
 ## Requirements
 
 - Python 3.7+
-- OpenAI API key
-- Flask, pandas, openai libraries
+- Google Gemini API key
+- Flask, pandas, google-generativeai, openpyxl libraries
 
-## Security Note
+## Security Features
 
-⚠️ **Important**: The OpenAI API key is currently hardcoded in the application. For production use, please:
-- Use environment variables for API keys
-- Implement proper authentication
-- Add rate limiting and file size restrictions
-- Use HTTPS for secure file uploads
+✅ **Secure Configuration**:
+- API keys stored in environment variables only
+- `.gitignore` prevents accidental key commits
+- Placeholder values in code for GitHub safety
+- File size limits (16MB max)
+- Secure filename handling
 
